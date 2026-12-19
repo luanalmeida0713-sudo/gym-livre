@@ -1,6 +1,6 @@
-const CACHE_NAME = 'gym-livre-v4';
+const CACHE_NAME = 'gym-livre-v6';
 const BASE = new URL('./', self.location.href);
-const ASSETS = ['./', 'index.html', 'manifest.json', 'offline.js', 'sync.js', 'vendor/supabase.js', 'icon-192.png', 'icon-512.png']
+const ASSETS = ['./', 'index.html', 'manifest.json', 'offline.js', "theme.css", "catalog.js", "library.js", 'sync.js', 'vendor/supabase.js', 'icon-192.png', 'icon-512.png']
   .map(path => new URL(path, BASE).href);
 
 self.addEventListener('install', event => {

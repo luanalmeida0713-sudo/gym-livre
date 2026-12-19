@@ -112,6 +112,7 @@
     .nav-item { font-size: 0.75rem; color: #666; text-align: center; cursor: pointer; }
     .nav-item.active { color: #4ade80; }
   </style>
+  <link rel="stylesheet" href="./theme.css">
 </head>
 <body>
 
@@ -206,7 +207,33 @@
     </div>
   </section>
 
+  <section id="page-library" class="page hidden">
+    <div class="library-hero">
+      <div class="eyebrow">Gym Livre · Movimento</div>
+      <h2>Biblioteca de exercícios</h2>
+      <p><strong id="library-total">55</strong> exercícios ilustrados para montar seu treino.</p>
+    </div>
+    <input id="library-search" type="search" placeholder="Buscar exercício" aria-label="Buscar exercício" oninput="GymLibrary.filter()">
+    <div class="library-filters">
+      <label>Músculo<select id="library-muscle" onchange="GymLibrary.filter()"></select></label>
+      <label>Equipamento<select id="library-equipment" onchange="GymLibrary.filter()"></select></label>
+    </div>
+    <p id="library-count" class="library-count"></p>
+    <div id="library-list"></div>
+  </section>
+  <section id="page-library-detail" class="page hidden">
+    <button class="btn btn-secondary" onclick="GymLibrary.back()">← Voltar</button>
+    <h2 id="library-detail-name" style="margin-top:16px"></h2>
+    <p id="library-detail-meta" class="library-muted"></p>
+    <img id="library-detail-image" class="exercise-figure" alt="">
+    <h3>Como executar</h3>
+    <p id="library-detail-instructions" style="margin:8px 0 16px"></p>
+    <p class="exercise-credit">Imagem: <span id="library-credit-author"></span> ·
+      <a id="library-credit-source" target="_blank" rel="noopener">Origem</a> ·
+      <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a></p>
+  </section>
   <nav class="nav-bottom">
+    <div class="nav-item" onclick="router.go('library')" id="nav-library">Biblioteca</div>
     <div class="nav-item" onclick="router.go('workouts')" id="nav-workouts">Treinos</div>
     <div class="nav-item" onclick="router.go('history')" id="nav-history">Histórico</div>
     <div class="nav-item" onclick="router.go('profile')" id="nav-profile">Perfil</div>
@@ -215,6 +242,8 @@
 
 <!-- Supabase CDN -->
 <script src="./vendor/supabase.js"></script>
+<script src="./catalog.js"></script>
+<script src="./library.js"></script>
 <script src="./offline.js"></script>
 <script src="./sync.js"></script>
 <script>
@@ -227,7 +256,7 @@ const supabaseClient = SUPABASE_URL.startsWith('https://') && !SUPABASE_ANON_KEY
 let currentUser = null;
 let currentWorkout = null; // treino modelo selecionado
 let currentUserWorkoutId = null; // ID do treino em andamento
-let exercises = [];
+let exercises = [...(window.GYM_CATALOG || [])];
 let workoutExercises = [];
 
 // ==================== AUTH ====================
@@ -280,11 +309,7 @@ const auth = {
   },
   toggleAuth() {
     if (currentUser) { this.signout(); return; }
-    document.getElementById('page-auth').classList.remove('hidden');
-    document.getElementById('page-workouts').classList.add('hidden');
-    document.getElementById('page-workout-detail').classList.add('hidden');
-    document.getElementById('page-history').classList.add('hidden');
-    document.getElementById('page-profile').classList.add('hidden');
+    router.go('auth');
   },
   showLogin() {
     document.getElementById('auth-form').classList.add('hidden');
@@ -308,7 +333,7 @@ const auth = {
 
 // ==================== ROUTER SIMPLES ====================
 const router = {
-  pages: ['page-auth','page-workouts','page-workout-detail','page-history','page-profile','page-novo-treino'],
+  pages: ['page-auth','page-workouts','page-workout-detail','page-history','page-profile','page-novo-treino','page-library','page-library-detail'],
   go(page) {
     this.pages.forEach(p => document.getElementById(p).classList.add('hidden'));
     document.getElementById('page-'+page).classList.remove('hidden');
@@ -317,6 +342,7 @@ const router = {
     const el = document.getElementById('nav-'+page);
     if (el) el.classList.add('active');
 
+    if (page === 'library') GymLibrary.render();
     if (page === 'workouts') loadWorkouts();
     if (page === 'history') loadHistory();
     if (page === 'profile') loadProfile();
@@ -347,7 +373,10 @@ async function cachedQuery(name, query) {
   return (await GymOffline.getCache(key)) || [];
 }
 async function loadExercises() {
-  exercises = await cachedQuery('exercises', () => supabaseClient.from('exercises').select('*').order('name'));
+  const remote = await cachedQuery('exercises', () => supabaseClient.from('exercises').select('*').order('name'));
+  const merged = new Map((window.GYM_CATALOG || []).map(x => [x.id, x]));
+  remote.forEach(x => merged.set(x.id, { ...merged.get(x.id), ...x }));
+  exercises = [...merged.values()];
 }
 async function loadWorkouts() {
   const list = document.getElementById('workouts-list');
@@ -426,6 +455,7 @@ function renderWorkoutDetail() {
           <div style="font-weight:700; ${done?'text-decoration:line-through; color:#4ade80':''}">${ex.name || 'Exercício'}</div>
           <div style="font-size:0.85rem; color:#aaa;">${item.sets} séries × ${item.reps} reps${item.weight?' • '+item.weight:''} | descanso ${item.rest_seconds}s</div>
           <div style="font-size:0.8rem; color:#666; margin-top:4px;">${ex.instructions? ex.instructions.slice(0,80)+'...':''}</div>
+          ${window.GYM_CATALOG.some(entry => entry.id === ex.id) ? `<button class="btn btn-secondary" style="margin-top:8px" onclick="GymLibrary.open('${ex.id}', 'workout-detail')">Ver execução</button>` : ''}
         </div>
         <input type="checkbox" class="checkbox" ${done?'checked':''} onchange="workout.toggleExercise(${idx})">
       </div>
@@ -670,6 +700,7 @@ async function tentarSincronizar() {
 
 // ==================== INICIALIZAÇÃO ====================
 async function init() {
+  router.go('library');
   if (!supabaseClient) {
     document.getElementById('status').textContent = 'Configure a URL e a chave pública do Supabase para começar.';
     document.getElementById('page-workouts').classList.remove('hidden');
@@ -684,7 +715,6 @@ async function init() {
   }
   await loadExercises();
   await loadWorkouts();
-  router.go('workouts');
 }
 
 // quando online de novo, tenta carregar

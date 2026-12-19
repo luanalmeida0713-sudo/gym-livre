@@ -1,0 +1,35 @@
+:root {
+  --bg: #10151c;
+  --panel: #19222d;
+  --panel-2: #202d39;
+  --line: #304152;
+  --accent: #64e6ad;
+  --muted: #a9b8c7;
+}
+body { background: var(--bg); color: #f1f5f9; }
+.app { max-width: 620px; padding-bottom: 94px; }
+header { background: #17212b; border-color: var(--line); }
+header h1 { color: var(--accent); letter-spacing: -.04em; }
+.card, .nav-bottom { background: var(--panel); border-color: var(--line); }
+.btn { background: var(--accent); border-radius: 12px; }
+.btn-secondary { background: var(--panel-2); color: #e4edf5; }
+.nav-bottom { padding: 14px 0 max(14px, env(safe-area-inset-bottom)); }
+.nav-item { color: var(--muted); background: transparent; border: 0; font: inherit; font-size: .78rem; }
+.nav-item.active { color: var(--accent); font-weight: 700; }
+.library-hero { padding: 22px; background: linear-gradient(135deg,#203c40,#192735 75%); border: 1px solid #345950; border-radius: 20px; }
+.library-hero .eyebrow { color: var(--accent); font-size: .72rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.library-hero h2 { font-size: clamp(1.55rem, 5vw, 2.1rem); line-height: 1.12; letter-spacing: -.045em; margin: 7px 0; }
+.library-hero p, .library-muted { color: var(--muted); font-size: .9rem; }
+.library-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
+.library-filters label { margin: 0; color: var(--muted); }
+.library-filters select, #library-search { background: var(--panel); border-color: var(--line); }
+#library-search { margin-top: 14px; }
+.library-card { display: flex; width: 100%; text-align: left; gap: 13px; align-items: center; padding: 10px; margin: 9px 0; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; color: inherit; }
+.library-card img { width: 86px; height: 76px; flex: 0 0 86px; object-fit: contain; border-radius: 10px; background: #fff; }
+.library-card strong { display: block; font-size: 1rem; }
+.library-card small { display: block; color: var(--muted); margin-top: 4px; }
+.library-count { color: var(--muted); font-size: .8rem; margin: 12px 0 4px; }
+.exercise-figure { width: 100%; max-height: 360px; object-fit: contain; background: white; border-radius: 16px; margin: 14px 0; }
+.exercise-credit { color: var(--muted); font-size: .75rem; overflow-wrap: anywhere; }
+.exercise-credit a { color: var(--accent); }
+.exercise-thumb { width: 76px; height: 64px; object-fit: contain; background: white; border-radius: 9px; }
