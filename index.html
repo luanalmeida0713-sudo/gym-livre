@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1a1a1a">
+  <title>Gym Livre - Treinos Grátis</title>
+  <link rel="manifest" href="./manifest.json">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Gym Livre">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #0f0f0f;
+      color: #eee;
+      line-height: 1.5;
+    }
+    .app {
+      max-width: 500px;
+      margin: 0 auto;
+      padding-bottom: 80px;
+      min-height: 100vh;
+    }
+    header {
+      background: #1a1a1a;
+      padding: 16px;
+      border-bottom: 1px solid #2a2a2a;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    header h1 { font-size: 1.25rem; font-weight: 700; color: #4ade80; }
+    .btn {
+      background: #4ade80;
+      color: #000;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    .btn-secondary { background: #333; color: #eee; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .card {
+      background: #1a1a1a;
+      border: 1px solid #2a2a2a;
+      border-radius: 16px;
+      padding: 16px;
+      margin: 12px 0;
+    }
+    .list-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid #222;
+    }
+    .list-item:last-child { border-bottom: none; }
+    .checkbox {
+      width: 24px; height: 24px; accent-color: #4ade80;
+    }
+    .hidden { display: none !important; }
+    .page { padding: 16px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .badge {
+      display: inline-block;
+      padding: 4px 8px;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      background: #2a2a2a;
+      color: #aaa;
+    }
+    .badge.done { background: #166534; color: #bbf7d0; }
+    input, select, textarea {
+      width: 100%;
+      padding: 12px;
+      background: #111;
+      border: 1px solid #333;
+      border-radius: 10px;
+      color: #eee;
+      margin-top: 8px;
+      font-size: 1rem;
+    }
+    label { font-size: 0.85rem; color: #aaa; margin-top: 12px; display: block; }
+    .center { text-align: center; padding: 40px 16px; }
+    .spinner {
+      width: 32px; height: 32px;
+      border: 3px solid #2a2a2a;
+      border-top-color: #4ade80;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 20px auto;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .status { font-size: 0.8rem; color: #888; margin-top: 4px; text-align: center; }
+    .nav-bottom {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: #1a1a1a;
+      border-top: 1px solid #2a2a2a;
+      display: flex;
+      justify-content: space-around;
+      padding: 10px 0;
+      z-index: 200;
+    }
+    .nav-item { font-size: 0.75rem; color: #666; text-align: center; cursor: pointer; }
+    .nav-item.active { color: #4ade80; }
+  </style>
+</head>
+<body>
+
+<div class="app">
+  <header>
+    <h1>💪 Gym Livre</h1>
+    <div id="user-box" class="btn" onclick="auth.toggleAuth()" style="padding:6px 12px; font-size:0.85rem;">Entrar</div>
+  </header>
+
+  <div class="status" id="status">Conectando...</div>
+
+  <!-- TELA: LOGIN / CADASTRO -->
+  <section id="page-auth" class="page hidden">
+    <h2 style="margin-bottom:16px; text-align:center;">Bem-vindo!</h2>
+    <div class="card">
+      <div id="auth-form">
+        <h3 style="margin-bottom:12px;">Criar conta</h3>
+        <label>E-mail</label>
+        <input type="email" id="reg-email" placeholder="seu@email.com">
+        <label>Senha</label>
+        <input type="password" id="reg-pass" placeholder="mínimo 6 caracteres">
+        <button class="btn" onclick="auth.register()">Criar conta</button>
+        <p style="margin-top:12px; font-size:0.85rem; color:#888; text-align:center;">Já tem conta? <span onclick="auth.showLogin()" style="color:#4ade80; cursor:pointer;">Entrar</span></p>
+      </div>
+      <div id="login-form" class="hidden">
+        <h3 style="margin-bottom:12px;">Entrar</h3>
+        <label>E-mail</label>
+        <input type="email" id="log-email" placeholder="seu@email.com">
+        <label>Senha</label>
+        <input type="password" id="log-pass" placeholder="sua senha">
+        <button class="btn" onclick="auth.login()">Entrar</button>
+        <p style="margin-top:12px; font-size:0.85rem; color:#888; text-align:center;">Não tem conta? <span onclick="auth.showRegister()" style="color:#4ade80; cursor:pointer;">Criar conta</span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- TELA: TREINOS -->
+  <section id="page-workouts" class="page hidden">
+    <h2 style="margin-bottom:16px;">Meus Treinos</h2>
+    <button class="btn" style="margin-bottom:12px;" onclick="router.go('novo-treino')">+ Novo Treino</button>
+    <button class="btn btn-secondary" style="margin-bottom:12px;" onclick="tentarSincronizar()">Sincronizar pendências</button>
+    <p id="sync-status" role="status" style="font-size:0.85rem; color:#aaa;"></p>
+    <div id="workouts-list">Carregando...</div>
+  </section>
+
+  <!-- TELA: DETALHE DO TREINO -->
+  <section id="page-workout-detail" class="page hidden">
+    <h2 id="detail-title" style="margin-bottom:12px;">Treino</h2>
+    <div id="detail-exercises">Carregando exercícios...</div>
+    <div style="margin-top:20px;">
+      <button class="btn" onclick="workout.saveCurrent()">Finalizar Treino</button>
+      <button class="btn btn-secondary" onclick="router.go('workouts')">Voltar</button>
+    </div>
+  </section>
+
+  <!-- TELA: HISTÓRICO -->
+  <section id="page-history" class="page hidden">
+    <h2 style="margin-bottom:16px;">Histórico</h2>
+    <div id="history-list">Nenhum treino registrado ainda.</div>
+  </section>
+
+  <!-- TELA: PERFIL -->
+  <section id="page-profile" class="page hidden">
+    <h2 style="margin-bottom:16px;">Perfil</h2>
+    <div class="card">
+      <p id="profile-email"></p>
+      <p id="profile-username"></p>
+      <button class="btn btn-secondary" onclick="auth.signout()">Sair</button>
+    </div>
+  </section>
+
+  <!-- TELA: NOVO TREINO -->
+  <section id="page-novo-treino" class="page hidden">
+    <h2 style="margin-bottom:16px;">Novo Treino</h2>
+    <div class="card">
+      <label>Nome do treino</label>
+      <input type="text" id="novo-nome" placeholder="Ex: Peito e Tríceps">
+      <label>Nível</label>
+      <select id="novo-nivel" style="padding:12px; background:#111; border:1px solid #333; border-radius:10px; color:#eee;">
+        <option value="Iniciante">Iniciante</option>
+        <option value="Intermediário">Intermediário</option>
+        <option value="Avançado">Avançado</option>
+      </select>
+      <h3 style="margin-top:16px; margin-bottom:8px;">Exercícios do catálogo</h3>
+      <div id="novo-seletor"></div>
+      <div id="novo-lista-adicionados" style="margin-top:12px;"></div>
+      <div style="margin-top:16px; display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn" onclick="novoTreino.salvar()">Salvar Treino</button>
+        <button class="btn btn-secondary" onclick="router.go('workouts')">Cancelar</button>
+      </div>
+      <div id="novo-status" style="margin-top:12px; font-size:0.85rem; color:#888;"></div>
+    </div>
+  </section>
+
+  <nav class="nav-bottom">
+    <div class="nav-item" onclick="router.go('workouts')" id="nav-workouts">Treinos</div>
+    <div class="nav-item" onclick="router.go('history')" id="nav-history">Histórico</div>
+    <div class="nav-item" onclick="router.go('profile')" id="nav-profile">Perfil</div>
+  </nav>
+</div>
+
+<!-- Supabase CDN -->
+<script src="./vendor/supabase.js"></script>
+<script src="./offline.js"></script>
+<script src="./sync.js"></script>
+<script>
+// ==================== CONFIGURAÇÃO SUPABASE ====================
+const SUPABASE_URL = 'https://apnqxkidwxcgwpzkcpbt.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_c2XgfeDNpExfS--oi2Kd8g_5yJ0_plL';
+const supabaseClient = SUPABASE_URL.startsWith('https://') && !SUPABASE_ANON_KEY.startsWith('COLE_') ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+// ==================== ESTADO ====================
+let currentUser = null;
+let currentWorkout = null; // treino modelo selecionado
+let currentUserWorkoutId = null; // ID do treino em andamento
+let exercises = [];
+let workoutExercises = [];
+
+// ==================== AUTH ====================
+const auth = {
+  async init() {
+    if (navigator.onLine) {
+      const { data: { user } } = await supabaseClient.auth.getUser();
+      currentUser = user;
+    } else {
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      currentUser = session?.user ?? null;
+    }
+    this.updateUI();
+    // ouvir mudanças de auth
+    supabaseClient.auth.onAuthStateChange((event, session) => {
+      currentUser = session?.user ?? null;
+      this.updateUI();
+      if (currentUser) {
+        // Run after the auth callback returns.
+        setTimeout(async () => {
+          if (!currentUser) return;
+          if (navigator.onLine) {
+            try { await syncAll(currentUser.id); }
+            catch (error) { console.warn('Sincronização pendente', error); }
+          }
+          await loadExercises();
+          router.go('workouts');
+        }, 0);
+      }
+    });
+  },
+  async register() {
+    const email = document.getElementById('reg-email').value;
+    const pass = document.getElementById('reg-pass').value;
+    if (!email || !pass) return alert('Preencha tudo');
+    const { error } = await supabaseClient.auth.signUp({ email, password: pass });
+    if (error) return alert(error.message);
+    alert('Conta criada! Verifique seu e-mail.');
+  },
+  async login() {
+    const email = document.getElementById('log-email').value;
+    const pass = document.getElementById('log-pass').value;
+    if (!email || !pass) return alert('Preencha tudo');
+    const { error } = await supabaseClient.auth.signInWithPassword({ email, password: pass });
+    if (error) return alert(error.message);
+  },
+  async signout() {
+    await supabaseClient.auth.signOut();
+    router.go('workouts');
+  },
+  toggleAuth() {
+    if (currentUser) { this.signout(); return; }
+    document.getElementById('page-auth').classList.remove('hidden');
+    document.getElementById('page-workouts').classList.add('hidden');
+    document.getElementById('page-workout-detail').classList.add('hidden');
+    document.getElementById('page-history').classList.add('hidden');
+    document.getElementById('page-profile').classList.add('hidden');
+  },
+  showLogin() {
+    document.getElementById('auth-form').classList.add('hidden');
+    document.getElementById('login-form').classList.remove('hidden');
+  },
+  showRegister() {
+    document.getElementById('login-form').classList.add('hidden');
+    document.getElementById('auth-form').classList.remove('hidden');
+  },
+  updateUI() {
+    const box = document.getElementById('user-box');
+    if (currentUser) {
+      box.textContent = currentUser.email || 'Usuário';
+      box.onclick = () => { router.go('profile'); };
+    } else {
+      box.textContent = 'Entrar';
+      box.onclick = () => { this.toggleAuth(); };
+    }
+  }
+};
+
+// ==================== ROUTER SIMPLES ====================
+const router = {
+  pages: ['page-auth','page-workouts','page-workout-detail','page-history','page-profile','page-novo-treino'],
+  go(page) {
+    this.pages.forEach(p => document.getElementById(p).classList.add('hidden'));
+    document.getElementById('page-'+page).classList.remove('hidden');
+    // destacar nav
+    document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+    const el = document.getElementById('nav-'+page);
+    if (el) el.classList.add('active');
+
+    if (page === 'workouts') loadWorkouts();
+    if (page === 'history') loadHistory();
+    if (page === 'profile') loadProfile();
+    if (page === 'novo-treino') novoTreino.render();
+    // Mantém 'Treinos' destacado ao ver detalhe ou criar novo treino
+    if (page === 'workout-detail' || page === 'novo-treino') {
+      document.querySelectorAll('.nav-item').forEach(x => x.classList.remove('active'));
+      const el = document.getElementById('nav-workouts');
+      if (el) el.classList.add('active');
+    }
+  }
+};
+
+// ==================== CARREGAMENTO DE DADOS ====================
+function cacheKey(name) {
+  return name + ':' + (currentUser?.id || 'guest');
+}
+async function cachedQuery(name, query) {
+  const key = cacheKey(name);
+  if (navigator.onLine) {
+    try {
+      const { data, error } = await query();
+      if (error) throw error;
+      try { await GymOffline.putCache(key, data || []); } catch (error) { console.warn(error); }
+      return data || [];
+    } catch (error) { console.warn('Consulta indisponível, usando dados locais.', error); }
+  }
+  return (await GymOffline.getCache(key)) || [];
+}
+async function loadExercises() {
+  exercises = await cachedQuery('exercises', () => supabaseClient.from('exercises').select('*').order('name'));
+}
+async function loadWorkouts() {
+  const list = document.getElementById('workouts-list');
+  list.innerHTML = '<div class="center"><div class="spinner"></div></div>';
+  const catalog = await cachedQuery('workouts', () => supabaseClient.from('workouts').select(`
+    *,
+    workout_exercises ( *, exercises (*) )
+  `).order('name'));
+  const drafts = currentUser ? (await GymOffline.drafts()).filter(d => d.userId === currentUser.id) : [];
+  const local = drafts.map(d => ({
+    id: d.localId, ...d.workout, pending: true, workout_exercises: d.exercises
+  }));
+  const data = [...local, ...catalog.filter(w => !drafts.some(d => d.localId === w.id))];
+  if (!data.length) {
+    const offlineMsg = navigator.onLine ? '' : '<p style="color:#888;font-size:0.85rem;">Você está offline.</p>';
+    list.innerHTML = `
+      <div class="center">
+        ${offlineMsg}
+        <button class="btn" onclick="loadWorkouts()" ${navigator.onLine ? '' : 'disabled'}>Tentar novamente</button>
+      </div>`;
+    return;
+  }
+
+  list.innerHTML = '';
+  data.forEach(w => {
+    const exCount = w.workout_exercises?.length || 0;
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `
+      <div class="list-item">
+        <div>
+          <div style="font-weight:700;">${w.name}</div>
+          <div style="font-size:0.8rem; color:#888;">${w.level} • ${exCount} exercício(s)${w.pending ? " · Pendente" : ""}</div>
+        </div>
+        <span class="badge">Iniciar</span>
+      </div>
+    `;
+    card.onclick = () => openWorkout(w);
+    list.appendChild(card);
+  });
+}
+
+async function openWorkout(w) {
+  currentWorkout = w;
+  currentUserWorkoutId = null;
+  document.getElementById('detail-title').textContent = w.name;
+  const container = document.getElementById('detail-exercises');
+  container.innerHTML = '<div class="center"><div class="spinner"></div></div>';
+  router.go('workout-detail');
+
+  // monta os exercícios do treino
+  const exs = (w.workout_exercises || []).sort((a,b) => a.order_index - b.order_index);
+  workoutExercises = exs.map(e => ({ ...e, sets_done: 0, completed: false }));
+
+  renderWorkoutDetail();
+}
+
+function renderWorkoutDetail() {
+  const container = document.getElementById('detail-exercises');
+  if (!currentWorkout) return;
+  container.innerHTML = '';
+
+  if (!workoutExercises || workoutExercises.length === 0) {
+    container.innerHTML = '<p style="text-align:center; color:#888;">Este treino não tem exercícios ainda.</p>';
+    return;
+  }
+
+  workoutExercises.forEach((item, idx) => {
+    const ex = exercises.find(x => x.id === item.exercise_id) || {};
+    const done = item.completed;
+    const el = document.createElement('div');
+    el.className = 'card';
+    el.innerHTML = `
+      <div class="list-item" style="align-items:flex-start;">
+        <div style="flex:1;">
+          <div style="font-weight:700; ${done?'text-decoration:line-through; color:#4ade80':''}">${ex.name || 'Exercício'}</div>
+          <div style="font-size:0.85rem; color:#aaa;">${item.sets} séries × ${item.reps} reps${item.weight?' • '+item.weight:''} | descanso ${item.rest_seconds}s</div>
+          <div style="font-size:0.8rem; color:#666; margin-top:4px;">${ex.instructions? ex.instructions.slice(0,80)+'...':''}</div>
+        </div>
+        <input type="checkbox" class="checkbox" ${done?'checked':''} onchange="workout.toggleExercise(${idx})">
+      </div>
+      <div style="margin-top:8px;">
+        <label>Séries feitas</label>
+        <input type="number" value="${item.sets_done||0}" min="0" onchange="workout.setSets(${idx}, this.value)">
+        <label style="margin-top:8px;">Peso (kg)</label>
+        <input type="text" value="${item.weight_done||''}" placeholder="ex: 60" onchange="workout.setWeight(${idx}, this.value)">
+      </div>
+    `;
+    container.appendChild(el);
+  });
+}
+
+const workout = {
+  toggleExercise(idx) {
+    workoutExercises[idx].completed = !workoutExercises[idx].completed;
+    renderWorkoutDetail();
+  },
+  setSets(idx, v) { workoutExercises[idx].sets_done = parseInt(v) || 0; },
+  setWeight(idx, v) { workoutExercises[idx].weight_done = v; },
+  async saveCurrent() {
+    if (!currentUser) return alert('Faça login para salvar o treino.');
+    if (!currentWorkout) return alert('Selecione um treino.');
+
+    try {
+      await GymSync.enqueue(currentUser.id, currentWorkout, workoutExercises);
+      if (navigator.onLine) {
+        try { await syncAll(currentUser.id); }
+        catch (error) { console.warn('Sincronização pendente', error); }
+      }
+      alert('Treino salvo neste dispositivo. A sincronização ocorrerá quando possível.');
+      router.go('history');
+    } catch (error) {
+      alert('Não foi possível salvar neste dispositivo: ' + error.message);
+    }
+  }
+};
+
+async function loadHistory() {
+  if (!currentUser) {
+    document.getElementById('history-list').innerHTML = '<p>Faça login para ver seu histórico.</p>';
+    return;
+  }
+  const list = document.getElementById('history-list');
+  list.innerHTML = '<div class="center"><div class="spinner"></div></div>';
+  const data = await cachedQuery('history', () => supabaseClient
+    .from('user_workouts')
+    .select('*, user_workout_exercises ( *, exercises (*) )')
+    .eq('user_id', currentUser.id)
+    .order('date', { ascending: false }));
+  const pending = await GymOffline.pending(currentUser.id);
+  const pendingRows = pending.filter(p => !data.some(d => d.id === p.localId)).map(p => ({
+    id: p.localId, name: p.workout.name, date: p.date, pending: true,
+    user_workout_exercises: p.exercises.map(e => ({ ...e, exercises: exercises.find(x => x.id === e.exercise_id) }))
+  }));
+  const entries = [...pendingRows, ...data];
+  if (entries.length === 0) {
+    list.innerHTML = '<p style="text-align:center; color:#888;">Nenhum treino registrado ainda.</p>';
+    return;
+  }
+
+  list.innerHTML = '';
+  entries.forEach(item => {
+    const exs = item.user_workout_exercises || [];
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `
+      <div style="font-weight:700;">${item.name} ${item.pending ? '· Pendente' : ''}</div>
+      <div style="font-size:0.85rem; color:#888;">${new Date(item.date).toLocaleDateString('pt-BR')}</div>
+      <div style="margin-top:8px;">
+        ${exs.map(e => `<div class="list-item" style="padding:4px 0;"><strong>${(e.exercises?.name || e.exercises?.[0]?.name || 'Ex')}</strong> ${e.completed?'✅':'⬜'}</div>`).join('')}
+      </div>
+    `;
+    list.appendChild(card);
+  });
+}
+
+function loadProfile() {
+  document.getElementById('profile-email').textContent = currentUser ? currentUser.email : '';
+  document.getElementById('profile-username').textContent = currentUser ? 'ID: ' + currentUser.id.slice(0,8) : '';
+}
+
+// ==================== NOVO TREINO ====================
+const novoTreino = {
+  itens: [],
+  render() {
+    const seletor = document.getElementById('novo-seletor');
+    seletor.innerHTML = '';
+    const linha = document.createElement('div');
+    linha.style.display = 'flex';
+    linha.style.gap = '8px';
+    linha.style.flexWrap = 'wrap';
+    linha.style.marginBottom = '12px';
+
+    const select = document.createElement('select');
+    select.style.padding = '12px';
+    select.style.background = '#111';
+    select.style.border = '1px solid #333';
+    select.style.borderRadius = '10px';
+    select.style.color = '#eee';
+    select.innerHTML = '<option value="">Escolha um exercício</option>' +
+      (exercises || []).map(e => `<option value="${e.id}">${e.name}</option>`).join('');
+
+    const sets = document.createElement('input');
+    sets.type = 'number';
+    sets.placeholder = 'Séries';
+    sets.value = '3';
+    sets.style.padding = '12px';
+    sets.style.background = '#111';
+    sets.style.border = '1px solid #333';
+    sets.style.borderRadius = '10px';
+    sets.style.color = '#eee';
+    sets.style.width = '70px';
+
+    const reps = document.createElement('input');
+    reps.type = 'text';
+    reps.placeholder = 'Reps';
+    reps.value = '10';
+    reps.style.padding = '12px';
+    reps.style.background = '#111';
+    reps.style.border = '1px solid #333';
+    reps.style.borderRadius = '10px';
+    reps.style.color = '#eee';
+    reps.style.width = '70px';
+
+    const rest = document.createElement('input');
+    rest.type = 'number';
+    rest.placeholder = 'Descanso (s)';
+    rest.value = '60';
+    rest.style.padding = '12px';
+    rest.style.background = '#111';
+    rest.style.border = '1px solid #333';
+    rest.style.borderRadius = '10px';
+    rest.style.color = '#eee';
+    rest.style.width = '90px';
+
+    const btn = document.createElement('button');
+    btn.textContent = 'Adicionar';
+    btn.className = 'btn';
+    btn.style.padding = '12px 16px';
+
+    btn.onclick = () => {
+      const exId = select.value;
+      if (!exId) return alert('Escolha um exercício');
+      if (!reps.value.trim() || Number(sets.value) < 1 || Number(rest.value) < 0) {
+        return alert('Informe séries, repetições e descanso válidos.');
+      }
+      this.itens.push({
+        exercise_id: exId,
+        sets: parseInt(sets.value) || 3,
+        reps: reps.value.trim(),
+        rest_seconds: Number(rest.value),
+        order_index: this.itens.length + 1
+      });
+      this.renderLista();
+    };
+
+    linha.append(select, sets, reps, rest, btn);
+    seletor.appendChild(linha);
+    this.renderLista();
+  },
+  renderLista() {
+    const container = document.getElementById('novo-lista-adicionados');
+    container.innerHTML = '';
+    this.itens.forEach((item, idx) => {
+      const ex = (exercises || []).find(e => e.id === item.exercise_id);
+      const div = document.createElement('div');
+      div.className = 'card';
+      div.style.padding = '10px';
+      div.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <div style="font-weight:700;">${ex ? ex.name : 'Exercício'}</div>
+            <div style="font-size:0.85rem; color:#888;">${item.sets} × ${item.reps} • descanso ${item.rest_seconds}s</div>
+          </div>
+          <button class="btn-secondary" style="padding:4px 8px; font-size:0.8rem;" onclick="novoTreino.remover(${idx})">Remover</button>
+        </div>
+      `;
+      container.appendChild(div);
+    });
+  },
+  remover(idx) {
+    this.itens.splice(idx, 1);
+    this.renderLista();
+  },
+  async salvar() {
+    const nome = document.getElementById('novo-nome').value;
+    const nivel = document.getElementById('novo-nivel').value;
+    const status = document.getElementById('novo-status');
+    if (!nome) return alert('Informe o nome do treino');
+    if (this.itens.length === 0) return alert('Adicione pelo menos um exercício');
+
+    if (!currentUser) return alert('Faça login para criar um treino.');
+    if (this.salvando) return;
+    this.salvando = true;
+    status.textContent = 'Salvando...';
+    try {
+      const draft = {
+        localId: crypto.randomUUID(), userId: currentUser.id, type: 'new_workout',
+        workout: { name: nome.trim(), level: nivel },
+        exercises: this.itens.map(item => ({ ...item })),
+        date: new Date().toISOString()
+      };
+      await GymOffline.enqueueDraft(draft);
+      if (navigator.onLine) {
+        try { await syncAll(currentUser.id); } catch (error) { console.warn(error); }
+      }
+      status.textContent = 'Salvo neste dispositivo. A sincronização ocorrerá quando possível.';
+      this.itens = [];
+      document.getElementById('novo-nome').value = '';
+      setTimeout(() => router.go('workouts'), 800);
+    } catch (err) {
+      status.textContent = 'Erro: ' + err.message;
+    } finally {
+      this.salvando = false;
+    }
+  }
+};
+
+async function syncAll(userId) {
+  if (!userId || !navigator.onLine) return;
+  await GymSync.flushDrafts(supabaseClient, userId);
+  await GymSync.flush(supabaseClient, userId);
+}
+
+async function tentarSincronizar() {
+  const status = document.getElementById('sync-status');
+  if (!currentUser) { status.textContent = 'Entre para sincronizar.'; return; }
+  if (!navigator.onLine) { status.textContent = 'Conecte-se à internet para sincronizar.'; return; }
+  status.textContent = 'Sincronizando...';
+  try {
+    await syncAll(currentUser.id);
+    status.textContent = 'Sincronização concluída.';
+    await loadExercises();
+    await loadWorkouts();
+  } catch (error) {
+    status.textContent = 'Pendências mantidas neste dispositivo. Tente novamente.';
+    console.warn(error);
+  }
+}
+
+// ==================== INICIALIZAÇÃO ====================
+async function init() {
+  if (!supabaseClient) {
+    document.getElementById('status').textContent = 'Configure a URL e a chave pública do Supabase para começar.';
+    document.getElementById('page-workouts').classList.remove('hidden');
+    document.getElementById('workouts-list').textContent = 'Supabase ainda não configurado.';
+    document.querySelectorAll('.nav-bottom, #user-box').forEach(el => el.style.pointerEvents = 'none');
+    return;
+  }
+  document.getElementById('status').textContent = navigator.onLine ? 'Online' : 'Modo offline';
+  await auth.init();
+  if (currentUser && navigator.onLine) {
+    try { await syncAll(currentUser.id); } catch (error) { console.warn(error); }
+  }
+  await loadExercises();
+  await loadWorkouts();
+  router.go('workouts');
+}
+
+// quando online de novo, tenta carregar
+window.addEventListener('online', async () => {
+  document.getElementById('status').textContent = 'Online';
+  if (currentUser) {
+    try { await syncAll(currentUser.id); } catch (error) { console.warn(error); }
+  }
+  await loadExercises();
+  loadWorkouts();
+});
+window.addEventListener('offline', () => {
+  document.getElementById('status').textContent = 'Modo offline';
+});
+
+// Registro do Service Worker
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(error => {
+      console.error('Não foi possível registrar o Service Worker:', error);
+    });
+  });
+}
+
+init();
+</script>
+
+</body>
+</html>
+
+
+
+
+
