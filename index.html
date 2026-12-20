@@ -190,28 +190,36 @@
   <!-- TELA: PERFIL -->
   <section id="page-profile" class="page hidden">
     <h2 style="margin-bottom:16px;">Perfil</h2>
-    <div class="card">
+    <div class="card profile-card">
       <p id="profile-email"></p>
       <p id="profile-username" style="color:#888;font-size:.8rem;margin-top:4px"></p>
-      <h3 style="margin-top:18px">Meus dados</h3>
-      <label for="profile-name">Nome</label>
-      <input id="profile-name" type="text" maxlength="60" placeholder="Como quer ser chamado?">
-      <label for="profile-weight">Peso (kg)</label>
-      <input id="profile-weight" type="number" min="1" max="500" step="0.1" placeholder="Ex.: 75">
-      <label for="profile-height">Altura (cm)</label>
-      <input id="profile-height" type="number" min="50" max="250" step="1" placeholder="Ex.: 175">
-      <h3 style="margin-top:18px">Medidas corporais (opcional)</h3>
-      <label for="profile-waist">Circunferência da cintura (cm)</label>
-      <input id="profile-waist" type="number" min="20" max="250" step="0.1" placeholder="Ex.: 80">
-      <label for="profile-neck">Circunferência do pescoço (cm)</label>
-      <input id="profile-neck" type="number" min="15" max="100" step="0.1" placeholder="Ex.: 36">
-      <p style="font-size:.78rem;color:#888;margin:10px 0">As medidas ficam salvas no seu perfil para consulta. O app não estima percentual de gordura automaticamente, pois fórmulas comuns não são adequadas para avaliar adolescentes.</p>
-      <button class="btn" style="margin-top:14px" onclick="saveProfile()">Salvar dados</button>
-      <div id="profile-bmi" class="card" style="margin-top:14px;background:#111">
-        <strong>IMC</strong><p style="color:#aaa;font-size:.85rem;margin-top:6px">Preencha peso e altura para calcular.</p>
+      <div id="profile-summary" class="profile-summary hidden">
+        <h3 style="margin-top:18px">Meus dados</h3>
+        <div id="profile-summary-values" class="profile-summary-grid"></div>
+        <button class="btn btn-secondary" style="margin-top:14px;width:100%" onclick="editProfile()">Editar dados</button>
       </div>
-      <p style="font-size:.78rem;color:#888;margin:10px 0 16px">O IMC é apenas um indicador. Em adolescentes, a interpretação depende da idade e do sexo e deve ser feita por um profissional; o número isolado não determina se o corpo está saudável.</p>
-      <button class="btn btn-secondary" onclick="auth.signout()">Sair</button>
+      <div id="profile-form" class="hidden">
+        <h3 style="margin-top:18px">Meus dados</h3>
+        <label for="profile-name">Nome</label>
+        <input id="profile-name" type="text" maxlength="60" placeholder="Como quer ser chamado?">
+        <label for="profile-weight">Peso (kg)</label>
+        <input id="profile-weight" type="number" min="1" max="500" step="0.1" placeholder="Ex.: 75">
+        <label for="profile-height">Altura (cm)</label>
+        <input id="profile-height" type="number" min="50" max="250" step="1" placeholder="Ex.: 175">
+        <h3 style="margin-top:18px">Medidas corporais (opcional)</h3>
+        <label for="profile-waist">Circunferência da cintura (cm)</label>
+        <input id="profile-waist" type="number" min="20" max="250" step="0.1" placeholder="Ex.: 80">
+        <label for="profile-neck">Circunferência do pescoço (cm)</label>
+        <input id="profile-neck" type="number" min="15" max="100" step="0.1" placeholder="Ex.: 36">
+        <button class="btn" style="margin-top:14px;width:100%" onclick="saveProfile()">Salvar dados</button>
+        <button class="btn btn-secondary" style="margin-top:8px;width:100%" onclick="cancelProfileEdit()">Cancelar</button>
+      </div>
+      <div id="profile-bmi" class="card profile-bmi" style="margin-top:16px;background:#f7f7f9">
+        <strong>IMC — Índice de Massa Corporal</strong>
+        <p class="bmi-explanation">O IMC é uma relação entre peso e altura (peso ÷ altura²). É um indicador inicial, mas não mede diretamente a gordura corporal nem diferencia músculo de gordura.</p>
+        <p style="color:#777;font-size:.82rem;margin-top:8px">Em adolescentes, a interpretação precisa considerar idade e sexo e deve ser feita por um profissional de saúde. O número isolado não define se alguém está saudável.</p>
+      </div>
+      <button class="btn btn-secondary" style="margin-top:16px;width:100%" onclick="auth.signout()">Sair</button>
     </div>
   </section>
 
@@ -241,15 +249,32 @@
   <section id="page-library" class="page hidden">
     <div class="library-hero">
       <div class="eyebrow">Gym Livre · Movimento</div>
-      <h2>Biblioteca de exercícios</h2>
-      <p><strong id="library-total">55</strong> exercícios ilustrados para montar seu treino.</p>
+      <h2>Exercícios</h2>
+      <p><strong id="library-total">116</strong> exercícios ilustrados. Escolha uma região do corpo para explorar.</p>
     </div>
     <input id="library-search" type="search" placeholder="Buscar exercício" aria-label="Buscar exercício" oninput="GymLibrary.filter()">
-    <div class="library-filters">
-      <label>Músculo<select id="library-muscle" onchange="GymLibrary.filter()"></select></label>
-      <label>Equipamento<select id="library-equipment" onchange="GymLibrary.filter()"></select></label>
+    <div class="body-picker">
+      <div class="body-picker-heading">
+        <h3>Escolha um músculo</h3>
+        <div class="body-views" role="group" aria-label="Vista do corpo">
+          <button type="button" class="on" data-view="front" onclick="GymLibrary.setView('front')">Frente</button>
+          <button type="button" data-view="back" onclick="GymLibrary.setView('back')">Costas</button>
+        </div>
+      </div>
+      <div class="body-figure-wrap">
+        <svg id="body-figure" class="body-figure" viewBox="0 0 240 390" role="group" aria-label="Mapa interativo dos músculos">
+          <circle class="body-base" cx="120" cy="35" r="23" />
+          <path class="body-base" d="M98 64 Q82 65 73 83 L55 142 Q51 154 62 158 Q72 161 78 148 L94 105 L91 178 Q91 193 98 207 L88 286 Q85 301 97 303 Q108 304 111 290 L120 225 L129 290 Q132 304 143 303 Q155 301 152 286 L142 207 Q149 193 149 178 L146 105 L162 148 Q168 161 178 158 Q189 154 185 142 L167 83 Q158 65 142 64 Z" />
+          <g id="body-hotspots"></g>
+        </svg>
+      </div>
+      <div id="library-muscle-buttons" class="muscle-buttons"></div>
+      <p class="library-hint">Toque em uma região do corpo ou no nome do músculo para ver os exercícios.</p>
     </div>
-    <p id="library-count" class="library-count"></p>
+    <div id="library-selection" class="library-selection hidden">
+      <div class="selection-heading"><h3 id="library-selected-title"></h3><button type="button" class="text-button" onclick="GymLibrary.clearMuscle()">Ver todos</button></div>
+      <p id="library-count" class="library-count"></p>
+    </div>
     <div id="library-list"></div>
   </section>
   <section id="page-library-detail" class="page hidden">
@@ -615,19 +640,46 @@ function loadProfile() {
   document.getElementById('profile-height').value = meta.height ?? '';
   document.getElementById('profile-waist').value = meta.waist ?? '';
   document.getElementById('profile-neck').value = meta.neck ?? '';
+  const hasSavedData = [meta.name, meta.weight, meta.height, meta.waist, meta.neck].some(v => v !== undefined && v !== null && v !== '');
+  renderProfileSummary(meta);
+  document.getElementById('profile-form').classList.toggle('hidden', hasSavedData);
+  document.getElementById('profile-summary').classList.toggle('hidden', !hasSavedData);
   updateProfileBMI();
+}
+
+function renderProfileSummary(meta = currentUser?.user_metadata || {}) {
+  const rows = [
+    ['Nome', meta.name], ['Peso', meta.weight ? `${meta.weight} kg` : 'Não informado'],
+    ['Altura', meta.height ? `${meta.height} cm` : 'Não informada'],
+    ['Cintura', meta.waist ? `${meta.waist} cm` : 'Não informada'],
+    ['Pescoço', meta.neck ? `${meta.neck} cm` : 'Não informado']
+  ];
+  document.getElementById('profile-summary-values').innerHTML = rows.map(([label, value]) =>
+    `<div class="profile-data"><small>${label}</small><strong>${esc(value || 'Não informado')}</strong></div>`).join('');
+}
+
+function editProfile() {
+  document.getElementById('profile-summary').classList.add('hidden');
+  document.getElementById('profile-form').classList.remove('hidden');
+}
+
+function cancelProfileEdit() {
+  loadProfile();
 }
 
 function updateProfileBMI() {
   const weight = Number(document.getElementById('profile-weight').value);
   const height = Number(document.getElementById('profile-height').value) / 100;
   const box = document.getElementById('profile-bmi');
-  if (!(weight > 0 && height > 0)) {
-    box.innerHTML = '<strong>IMC</strong><p style="color:#aaa;font-size:.85rem;margin-top:6px">Preencha peso e altura para calcular.</p>';
+  const meta = currentUser?.user_metadata || {};
+  const finalWeight = weight > 0 ? weight : Number(meta.weight);
+  const finalHeight = height > 0 ? height : Number(meta.height) / 100;
+  if (!(finalWeight > 0 && finalHeight > 0)) {
+    box.innerHTML = '<strong>IMC — Índice de Massa Corporal</strong><p class="bmi-explanation">O IMC relaciona peso e altura (peso ÷ altura²). É um indicador inicial, não uma medida direta de gordura corporal.</p><p class="bmi-caution">Em adolescentes, a interpretação considera idade e sexo e deve ser feita por um profissional de saúde.</p>';
     return;
   }
-  const bmi = weight / (height * height);
-  box.innerHTML = `<strong>IMC calculado</strong><div style="font-size:1.8rem;font-weight:700;color:var(--accent);margin-top:4px">${bmi.toFixed(1).replace('.', ',')}</div><p style="color:#aaa;font-size:.8rem">Valor informativo, sem classificação automática.</p>`;
+  const bmi = finalWeight / (finalHeight * finalHeight);
+  box.innerHTML = `<strong>IMC — Índice de Massa Corporal</strong><div class="bmi-number">${bmi.toFixed(1).replace('.', ',')}</div><p class="bmi-explanation">O IMC é calculado dividindo o peso pela altura ao quadrado. Ele ajuda a acompanhar uma relação entre essas medidas, mas não mede diretamente a gordura corporal nem diferencia músculo de gordura.</p><p class="bmi-caution">Em adolescentes, a interpretação depende da idade e do sexo. O valor isolado não define se alguém está saudável.</p>`;
 }
 
 async function saveProfile() {
@@ -645,7 +697,7 @@ async function saveProfile() {
   if (height !== null && (!Number.isFinite(height) || height < 50 || height > 250)) return alert('Confira a altura informada em centímetros.');
   if (waist !== null && (!Number.isFinite(waist) || waist < 20 || waist > 250)) return alert('Confira a medida da cintura em centímetros.');
   if (neck !== null && (!Number.isFinite(neck) || neck < 15 || neck > 100)) return alert('Confira a medida do pescoço em centímetros.');
-  const button = document.querySelector('#page-profile button[onclick="saveProfile()"]');
+  const button = document.querySelector('#profile-form button[onclick="saveProfile()"]');
   button.disabled = true;
   try {
     const { data, error } = await supabaseClient.auth.updateUser({ data: { name, weight, height, waist, neck } });
