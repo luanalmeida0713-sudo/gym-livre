@@ -153,8 +153,8 @@
   <section id="page-workouts" class="page hidden">
     <h2>Treinos</h2>
     <h3 class="sec">Meu Plano</h3>
-    <div class="card plan-card"><h3>Treino Personalizado</h3>
-      <p class="library-muted">Meta: 3 treinos por semana</p>
+    <div class="card plan-card" id="plan-card" onclick="abrirPlano()" style="cursor:pointer"><h3>Treino Personalizado</h3>
+      <p class="library-muted" id="plan-sub">Meta: 3 treinos por semana</p>
       <p style="margin-top:14px;font-weight:600;color:#8a8a93">Progresso <span id="plan-pct">0%</span></p>
       <div class="bar"><i id="plan-bar"></i></div></div>
     <button class="btn btn-secondary" style="margin-bottom:12px;" onclick="router.go('novo-treino')">Criar nova rotina de treino</button>
@@ -421,10 +421,13 @@ async function loadExercises() {
   remote.forEach(x => merged.set(x.id, { ...merged.get(x.id), ...Object.fromEntries(Object.entries(x).filter(([, v]) => v != null)) }));
   exercises = [...merged.values()];
 }
+let authPronto = false, planoAtual = null;
+function abrirPlano() { if (planoAtual) openWorkout(planoAtual); else router.go('novo-treino'); }
 async function loadWorkouts() {
   const list = document.getElementById('workouts-list');
   list.innerHTML = '<div class="center"><div class="spinner"></div></div>';
   renderActivity().catch(console.warn);
+  if (!currentUser && !authPronto) return;
   const catalog = await cachedQuery('workouts', () => supabaseClient.from('workouts').select(`
     *,
     workout_exercises ( *, exercises (*) )
@@ -434,13 +437,17 @@ async function loadWorkouts() {
     id: d.localId, ...d.workout, pending: true, workout_exercises: d.exercises
   }));
   const data = [...local, ...catalog.filter(w => !drafts.some(d => d.localId === w.id))];
+  const meus = data.filter(w => w.pending || (currentUser && w.user_id === currentUser.id))
+    .sort((x, y) => (y.pending ? 1 : 0) - (x.pending ? 1 : 0) || new Date(y.created_at || 0) - new Date(x.created_at || 0));
+  planoAtual = meus[0] || null;
+  document.getElementById('plan-sub').textContent = planoAtual ? 'Toque para abrir: ' + planoAtual.name : 'Toque para criar o seu treino';
   if (!data.length) {
-    const offlineMsg = navigator.onLine ? '' : '<p style="color:#888;font-size:0.85rem;">Você está offline.</p>';
-    list.innerHTML = `
-      <div class="center">
-        ${offlineMsg}
-        <button class="btn" onclick="loadWorkouts()" ${navigator.onLine ? '' : 'disabled'}>Tentar novamente</button>
-      </div>`;
+    const msg = !currentUser ? 'Entre na sua conta para ver e criar seus treinos.'
+      : navigator.onLine ? 'Você ainda não criou nenhum treino.' : 'Você está offline e não há treinos salvos neste aparelho.';
+    const botao = !currentUser ? `<button class="btn" onclick="router.go('auth')">Entrar</button>`
+      : `<button class="btn" onclick="router.go('novo-treino')">Criar meu primeiro treino</button>
+         <button class="btn btn-secondary" style="margin-top:10px" onclick="loadWorkouts()" ${navigator.onLine ? '' : 'disabled'}>Tentar novamente</button>`;
+    list.innerHTML = `<div class="center"><p style="color:#8a8a93;margin-bottom:14px">${msg}</p>${botao}</div>`;
     return;
   }
 
@@ -612,7 +619,8 @@ const novoTreino = {
         const m = e.muscle || e.muscle_group;
         const okG = !this.grupos.size || [...this.grupos].some(g => GRUPOS[g].includes(m));
         const maq = MAQUINAS.includes(e.equipment);
-        return okG && (this.maq === 'todos' || (this.maq === 'com') === maq);
+        const minha = ['Halteres','Cabo','Peso corporal'].includes(e.equipment) || ['Cadeira extensora','Cadeira flexora'].includes(e.name);
+        return okG && (this.maq === 'todos' || (this.maq === 'minha' && minha) || (this.maq === 'com' && maq) || (this.maq === 'sem' && !maq));
       });
       select.innerHTML = `<option value="">Escolha um exercício${lista.length ? ' (' + lista.length + ')' : ' - nenhum encontrado'}</option>` +
         lista.map(e => `<option value="${esc(e.id)}">${esc(e.name)}</option>`).join('');
@@ -624,7 +632,7 @@ const novoTreino = {
       chips.innerHTML = '<label>Grupo muscular</label>' +
         Object.keys(GRUPOS).map(g => `<button type="button" class="chip${this.grupos.has(g) ? ' on' : ''}" data-g="${g}">${g}</button>`).join('') +
         '<label>Equipamento</label>' +
-        [['todos','Todos'],['com','Com máquina'],['sem','Sem máquina']].map(([v,t]) => `<button type="button" class="chip${this.maq === v ? ' on' : ''}" data-m="${v}">${t}</button>`).join('');
+        [['todos','Todos'],['minha','Minha academia'],['com','Com máquina'],['sem','Sem máquina']].map(([v,t]) => `<button type="button" class="chip${this.maq === v ? ' on' : ''}" data-m="${v}">${t}</button>`).join('');
     };
     chips.onclick = ev => {
       const b = ev.target.closest('button');
@@ -786,6 +794,7 @@ async function init() {
   }
   document.getElementById('status').textContent = navigator.onLine ? 'Online' : 'Modo offline';
   await auth.init();
+  authPronto = true;
   if (currentUser && navigator.onLine) {
     try { await syncAll(currentUser.id); } catch (error) { console.warn(error); }
   }

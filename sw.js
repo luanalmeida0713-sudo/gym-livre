@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gym-livre-v8';
+const CACHE_NAME = 'gym-livre-v9';
 const BASE = new URL('./', self.location.href);
 const ASSETS = ['./', 'index.html', 'manifest.json', 'offline.js', "theme.css", "catalog.js", "library.js", 'sync.js', 'vendor/supabase.js', 'icon-192.png', 'icon-512.png']
   .map(path => new URL(path, BASE).href);
