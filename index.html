@@ -151,8 +151,13 @@
 
   <!-- TELA: TREINOS -->
   <section id="page-workouts" class="page hidden">
-    <h2 style="margin-bottom:16px;">Meus Treinos</h2>
-    <button class="btn" style="margin-bottom:12px;" onclick="router.go('novo-treino')">+ Novo Treino</button>
+    <h2>Treinos</h2>
+    <h3 class="sec">Meu Plano</h3>
+    <div class="card plan-card"><h3>Treino Personalizado</h3>
+      <p class="library-muted">Meta: 3 treinos por semana</p>
+      <p style="margin-top:14px;font-weight:600;color:#8a8a93">Progresso <span id="plan-pct">0%</span></p>
+      <div class="bar"><i id="plan-bar"></i></div></div>
+    <button class="btn btn-secondary" style="margin-bottom:12px;" onclick="router.go('novo-treino')">Criar nova rotina de treino</button>
     <button class="btn btn-secondary" style="margin-bottom:12px;" onclick="tentarSincronizar()">Sincronizar pendências</button>
     <p id="sync-status" role="status" style="font-size:0.85rem; color:#aaa;"></p>
     <div id="workouts-list">Carregando...</div>
@@ -170,7 +175,15 @@
 
   <!-- TELA: HISTÓRICO -->
   <section id="page-history" class="page hidden">
-    <h2 style="margin-bottom:16px;">Histórico</h2>
+    <h2>Atividades</h2>
+    <h3 class="sec">Histórico</h3>
+    <div class="card week" id="week-strip"></div>
+    <h3 class="sec">Estatísticas</h3>
+    <div class="seg" id="stats-tabs">
+      <button data-d="7" onclick="setStat(7)">7 dias</button><button data-d="14" onclick="setStat(14)">14 dias</button>
+      <button data-d="28" onclick="setStat(28)">28 dias</button><button data-d="90" onclick="setStat(90)">90 dias</button></div>
+    <p id="stats-text" style="margin:12px 0"></p>
+    <h3 class="sec">Treinos realizados</h3>
     <div id="history-list">Nenhum treino registrado ainda.</div>
   </section>
 
@@ -201,7 +214,7 @@
       <div id="novo-lista-adicionados" style="margin-top:12px;"></div>
       <div style="margin-top:16px; display:flex; gap:8px; flex-wrap:wrap;">
         <button class="btn" onclick="novoTreino.salvar()">Salvar Treino</button>
-        <button class="btn btn-secondary" onclick="router.go('workouts')">Cancelar</button>
+        <button class="btn btn-secondary" onclick="novoTreino.itens=[];router.go('workouts')">Cancelar</button>
       </div>
       <div id="novo-status" style="margin-top:12px; font-size:0.85rem; color:#888;"></div>
     </div>
@@ -233,10 +246,9 @@
       <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a></p>
   </section>
   <nav class="nav-bottom">
-    <div class="nav-item" onclick="router.go('library')" id="nav-library">Biblioteca</div>
-    <div class="nav-item" onclick="router.go('workouts')" id="nav-workouts">Treinos</div>
-    <div class="nav-item" onclick="router.go('history')" id="nav-history">Histórico</div>
-    <div class="nav-item" onclick="router.go('profile')" id="nav-profile">Perfil</div>
+    <div class="nav-item" onclick="router.go('workouts')" id="nav-workouts">🗂️<br>Treinos</div>
+    <div class="nav-item" onclick="router.go('history')" id="nav-history">📊<br>Atividades</div>
+    <div class="nav-item" onclick="router.go('library')" id="nav-library">🏋️<br>Exercícios</div>
   </nav>
 </div>
 
@@ -274,8 +286,8 @@ const auth = {
     supabaseClient.auth.onAuthStateChange((event, session) => {
       currentUser = session?.user ?? null;
       this.updateUI();
-      if (currentUser) {
-        // Run after the auth callback returns.
+      if (currentUser && event !== 'TOKEN_REFRESHED') {
+        const wasOnAuth = !document.getElementById('page-auth').classList.contains('hidden');
         setTimeout(async () => {
           if (!currentUser) return;
           if (navigator.onLine) {
@@ -283,7 +295,7 @@ const auth = {
             catch (error) { console.warn('Sincronização pendente', error); }
           }
           await loadExercises();
-          router.go('workouts');
+          if (wasOnAuth) router.go('workouts');
         }, 0);
       }
     });
@@ -322,10 +334,10 @@ const auth = {
   updateUI() {
     const box = document.getElementById('user-box');
     if (currentUser) {
-      box.textContent = currentUser.email || 'Usuário';
+      box.textContent = '👤'; box.title = currentUser.email || '';
       box.onclick = () => { router.go('profile'); };
     } else {
-      box.textContent = 'Entrar';
+      box.textContent = '👤'; box.title = 'Entrar';
       box.onclick = () => { this.toggleAuth(); };
     }
   }
@@ -356,6 +368,37 @@ const router = {
   }
 };
 
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ==================== ATIVIDADES (calendário semanal, estatísticas, plano) ====================
+const WEEK_GOAL = 3;
+let statDays = 7;
+async function workoutDates() {
+  if (!currentUser) return [];
+  const rows = await cachedQuery('history-dates', () => supabaseClient.from('user_workouts').select('id,date').eq('user_id', currentUser.id));
+  const pend = await GymOffline.pending(currentUser.id);
+  const ids = new Set(rows.map(r => r.id));
+  return [...rows, ...pend.filter(p => !ids.has(p.localId))].map(r => new Date(r.date));
+}
+function setStat(d) { statDays = d; renderActivity().catch(console.warn); }
+async function renderActivity() {
+  const dates = await workoutDates();
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const start = new Date(today); start.setDate(today.getDate() - today.getDay());
+  const names = ['DOM','SEG','TER','QUA','QUI','SEX','SÁB'];
+  document.getElementById('week-strip').innerHTML = names.map((n, i) => {
+    const d = new Date(start); d.setDate(start.getDate() + i);
+    const has = dates.some(x => x.toDateString() === d.toDateString());
+    return `<div class="day${d.getTime() === today.getTime() ? ' today' : ''}${has ? ' has' : ''}"><small>${n}</small><span>${d.getDate()}</span></div>`;
+  }).join('');
+  const since = new Date(today); since.setDate(today.getDate() - statDays + 1);
+  document.getElementById('stats-text').innerHTML = `Você realizou <b style="color:var(--accent)">${dates.filter(x => x >= since).length} treino(s)</b> nos últimos ${statDays} dias`;
+  document.querySelectorAll('#stats-tabs button').forEach(b => b.classList.toggle('on', +b.dataset.d === statDays));
+  const pct = Math.min(100, Math.round(dates.filter(x => x >= start).length / WEEK_GOAL * 100));
+  document.getElementById('plan-pct').textContent = pct + '%';
+  document.getElementById('plan-bar').style.width = pct + '%';
+}
+
 // ==================== CARREGAMENTO DE DADOS ====================
 function cacheKey(name) {
   return name + ':' + (currentUser?.id || 'guest');
@@ -375,12 +418,13 @@ async function cachedQuery(name, query) {
 async function loadExercises() {
   const remote = await cachedQuery('exercises', () => supabaseClient.from('exercises').select('*').order('name'));
   const merged = new Map((window.GYM_CATALOG || []).map(x => [x.id, x]));
-  remote.forEach(x => merged.set(x.id, { ...merged.get(x.id), ...x }));
+  remote.forEach(x => merged.set(x.id, { ...merged.get(x.id), ...Object.fromEntries(Object.entries(x).filter(([, v]) => v != null)) }));
   exercises = [...merged.values()];
 }
 async function loadWorkouts() {
   const list = document.getElementById('workouts-list');
   list.innerHTML = '<div class="center"><div class="spinner"></div></div>';
+  renderActivity().catch(console.warn);
   const catalog = await cachedQuery('workouts', () => supabaseClient.from('workouts').select(`
     *,
     workout_exercises ( *, exercises (*) )
@@ -408,8 +452,8 @@ async function loadWorkouts() {
     card.innerHTML = `
       <div class="list-item">
         <div>
-          <div style="font-weight:700;">${w.name}</div>
-          <div style="font-size:0.8rem; color:#888;">${w.level} • ${exCount} exercício(s)${w.pending ? " · Pendente" : ""}</div>
+          <div style="font-weight:700;">${esc(w.name)}</div>
+          <div style="font-size:0.8rem; color:#888;">${esc(w.level)} • ${exCount} exercício(s)${w.pending ? " · Pendente" : ""}</div>
         </div>
         <span class="badge">Iniciar</span>
       </div>
@@ -452,7 +496,7 @@ function renderWorkoutDetail() {
     el.innerHTML = `
       <div class="list-item" style="align-items:flex-start;">
         <div style="flex:1;">
-          <div style="font-weight:700; ${done?'text-decoration:line-through; color:#4ade80':''}">${ex.name || 'Exercício'}</div>
+          <div style="font-weight:700; ${done?'text-decoration:line-through; color:#4ade80':''}">${esc(ex.name || 'Exercício')}</div>
           <div style="font-size:0.85rem; color:#aaa;">${item.sets} séries × ${item.reps} reps${item.weight?' • '+item.weight:''} | descanso ${item.rest_seconds}s</div>
           <div style="font-size:0.8rem; color:#666; margin-top:4px;">${ex.instructions? ex.instructions.slice(0,80)+'...':''}</div>
           ${window.GYM_CATALOG.some(entry => entry.id === ex.id) ? `<button class="btn btn-secondary" style="margin-top:8px" onclick="GymLibrary.open('${ex.id}', 'workout-detail')">Ver execução</button>` : ''}
@@ -498,6 +542,7 @@ const workout = {
 async function loadHistory() {
   if (!currentUser) {
     document.getElementById('history-list').innerHTML = '<p>Faça login para ver seu histórico.</p>';
+    renderActivity().catch(console.warn);
     return;
   }
   const list = document.getElementById('history-list');
@@ -513,6 +558,7 @@ async function loadHistory() {
     user_workout_exercises: p.exercises.map(e => ({ ...e, exercises: exercises.find(x => x.id === e.exercise_id) }))
   }));
   const entries = [...pendingRows, ...data];
+  renderActivity().catch(console.warn);
   if (entries.length === 0) {
     list.innerHTML = '<p style="text-align:center; color:#888;">Nenhum treino registrado ainda.</p>';
     return;
@@ -524,10 +570,10 @@ async function loadHistory() {
     const card = document.createElement('div');
     card.className = 'card';
     card.innerHTML = `
-      <div style="font-weight:700;">${item.name} ${item.pending ? '· Pendente' : ''}</div>
+      <div style="font-weight:700;">${esc(item.name)} ${item.pending ? '· Pendente' : ''}</div>
       <div style="font-size:0.85rem; color:#888;">${new Date(item.date).toLocaleDateString('pt-BR')}</div>
       <div style="margin-top:8px;">
-        ${exs.map(e => `<div class="list-item" style="padding:4px 0;"><strong>${(e.exercises?.name || e.exercises?.[0]?.name || 'Ex')}</strong> ${e.completed?'✅':'⬜'}</div>`).join('')}
+        ${exs.map(e => `<div class="list-item" style="padding:4px 0;"><strong>${esc(e.exercises?.name || e.exercises?.[0]?.name || 'Ex')}</strong> ${e.completed?'✅':'⬜'}</div>`).join('')}
       </div>
     `;
     list.appendChild(card);
@@ -540,7 +586,11 @@ function loadProfile() {
 }
 
 // ==================== NOVO TREINO ====================
+const GRUPOS = {'Peito':['Peito'],'Costas':['Costas'],'Pernas':['Pernas','Panturrilhas','Glúteos'],'Ombros':['Ombros'],'Bíceps':['Bíceps','Braços'],'Tríceps':['Tríceps','Braços'],'Abdômen':['Abdômen']};
+const MAQUINAS = ['Máquina','Cabo'];
 const novoTreino = {
+  grupos: new Set(),
+  maq: 'todos',
   itens: [],
   render() {
     const seletor = document.getElementById('novo-seletor');
@@ -557,8 +607,34 @@ const novoTreino = {
     select.style.border = '1px solid #333';
     select.style.borderRadius = '10px';
     select.style.color = '#eee';
-    select.innerHTML = '<option value="">Escolha um exercício</option>' +
-      (exercises || []).map(e => `<option value="${e.id}">${e.name}</option>`).join('');
+    const fill = () => {
+      const lista = (exercises || []).filter(e => {
+        const m = e.muscle || e.muscle_group;
+        const okG = !this.grupos.size || [...this.grupos].some(g => GRUPOS[g].includes(m));
+        const maq = MAQUINAS.includes(e.equipment);
+        return okG && (this.maq === 'todos' || (this.maq === 'com') === maq);
+      });
+      select.innerHTML = `<option value="">Escolha um exercício${lista.length ? ' (' + lista.length + ')' : ' - nenhum encontrado'}</option>` +
+        lista.map(e => `<option value="${esc(e.id)}">${esc(e.name)}</option>`).join('');
+    };
+    fill();
+    const chips = document.createElement('div');
+    chips.className = 'chips';
+    const desenhar = () => {
+      chips.innerHTML = '<label>Grupo muscular</label>' +
+        Object.keys(GRUPOS).map(g => `<button type="button" class="chip${this.grupos.has(g) ? ' on' : ''}" data-g="${g}">${g}</button>`).join('') +
+        '<label>Equipamento</label>' +
+        [['todos','Todos'],['com','Com máquina'],['sem','Sem máquina']].map(([v,t]) => `<button type="button" class="chip${this.maq === v ? ' on' : ''}" data-m="${v}">${t}</button>`).join('');
+    };
+    chips.onclick = ev => {
+      const b = ev.target.closest('button');
+      if (!b) return;
+      if (b.dataset.g) { this.grupos.has(b.dataset.g) ? this.grupos.delete(b.dataset.g) : this.grupos.add(b.dataset.g); }
+      else this.maq = b.dataset.m;
+      desenhar(); fill();
+    };
+    desenhar();
+    seletor.appendChild(chips);
 
     const sets = document.createElement('input');
     sets.type = 'number';
@@ -629,7 +705,7 @@ const novoTreino = {
       div.innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <div>
-            <div style="font-weight:700;">${ex ? ex.name : 'Exercício'}</div>
+            <div style="font-weight:700;">${esc(ex ? ex.name : 'Exercício')}</div>
             <div style="font-size:0.85rem; color:#888;">${item.sets} × ${item.reps} • descanso ${item.rest_seconds}s</div>
           </div>
           <button class="btn-secondary" style="padding:4px 8px; font-size:0.8rem;" onclick="novoTreino.remover(${idx})">Remover</button>
@@ -700,7 +776,7 @@ async function tentarSincronizar() {
 
 // ==================== INICIALIZAÇÃO ====================
 async function init() {
-  router.go('library');
+  router.go('workouts');
   if (!supabaseClient) {
     document.getElementById('status').textContent = 'Configure a URL e a chave pública do Supabase para começar.';
     document.getElementById('page-workouts').classList.remove('hidden');

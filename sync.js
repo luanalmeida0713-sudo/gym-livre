@@ -12,7 +12,8 @@
     if (!userId || !navigator.onLine) return;
     if (running) return running;
     running = (async () => {
-      for (const entry of await root.GymOffline.pending(userId)) {
+      let firstError = null;
+      for (const entry of await root.GymOffline.pending(userId)) { try {
         const { data: { user }, error: authError } = await client.auth.getUser();
         if (authError || user?.id !== userId) throw authError || new Error("Sessão indisponível");
         // Use the local UUID as the record ID so retries can reuse it.
@@ -24,7 +25,7 @@
         const rows = entry.exercises.map((item, index) => ({
           id: crypto.randomUUID(), user_workout_id: entry.localId,
           exercise_id: item.exercise_id, sets_done: item.sets_done || 0,
-          reps_done: item.reps, weight_done: item.weight_done || null,
+          reps_done: parseInt(item.reps, 10) || null, weight_done: item.weight_done || null,
           completed: !!item.completed
         }));
         // Persist row IDs before upload to make retries idempotent.
@@ -38,7 +39,8 @@
           if (rowsError) throw rowsError;
         }
         await root.GymOffline.removePending(entry.localId);
-      }
+      } catch (e) { firstError = firstError || e; } }
+      if (firstError) throw firstError;
     })();
     try { return await running; } finally { running = null; }
   }
@@ -48,7 +50,8 @@
     if (!userId || !navigator.onLine) return;
     if (draftRun) return draftRun;
     draftRun = (async () => {
-      for (const draft of await root.GymOffline.drafts()) {
+      let firstError = null;
+      for (const draft of await root.GymOffline.drafts()) { try {
         if (draft.type !== 'new_workout' || draft.userId !== userId) continue;
         // Persist row IDs before the first upload so retries reuse them.
         if (!draft.rows) {
@@ -69,7 +72,8 @@
           if (rowsError) throw rowsError;
         }
         await root.GymOffline.removeDraft(draft.localId);
-      }
+      } catch (e) { firstError = firstError || e; } }
+      if (firstError) throw firstError;
     })();
     try { return await draftRun; } finally { draftRun = null; }
   }

@@ -57,3 +57,7 @@ Imagens de [wger](https://wger.de/), licenciadas individualmente sob [CC BY-SA 4
 - Terra unilateral com halter — Tierrasverdes · [origem](https://wger.de/media/exercise-images/1736/aa724cc5-c485-4f3e-9d2a-0c6ae4baefbe.png)
 - Face pull com elástico — 54str · [origem](https://wger.de/media/exercise-images/1732/d13b9adb-968e-4f73-95e6-b16690bcf616.jpg)
 - Extensão de joelho com elástico — Knickers1833 · [origem](https://wger.de/media/exercise-images/2494/02f1ae86-d374-4b5a-b314-a76c487ea1e9.png)
+
+
+## Exercícios com e sem máquina (animações)
+Imagens do projeto free-exercise-db (yuhonas), domínio público (Unlicense): https://github.com/yuhonas/free-exercise-db. Cada animação junta as duas fotos do movimento.
