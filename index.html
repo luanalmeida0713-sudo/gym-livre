@@ -176,13 +176,20 @@
   <!-- TELA: HISTÓRICO -->
   <section id="page-history" class="page hidden">
     <h2>Atividades</h2>
-    <h3 class="sec">Histórico</h3>
-    <div class="card week" id="week-strip"></div>
-    <h3 class="sec">Estatísticas</h3>
-    <div class="seg" id="stats-tabs">
-      <button data-d="7" onclick="setStat(7)">7 dias</button><button data-d="14" onclick="setStat(14)">14 dias</button>
-      <button data-d="28" onclick="setStat(28)">28 dias</button><button data-d="90" onclick="setStat(90)">90 dias</button></div>
-    <p id="stats-text" style="margin:12px 0"></p>
+    <div class="card act-card">
+      <div class="act-head"><h3>Esta semana</h3><span id="week-count" class="act-pill"></span></div>
+      <div class="week" id="week-strip"></div>
+    </div>
+    <div class="card act-card">
+      <div class="act-head"><h3>Estatísticas</h3></div>
+      <div class="seg" id="stats-tabs">
+        <button data-d="7" onclick="setStat(7)">7 dias</button><button data-d="14" onclick="setStat(14)">14 dias</button>
+        <button data-d="28" onclick="setStat(28)">28 dias</button><button data-d="90" onclick="setStat(90)">90 dias</button></div>
+      <div class="stat-row">
+        <div class="stat-box"><strong id="stat-total">0</strong><span id="stat-total-label">treinos nos últimos 7 dias</span></div>
+        <div class="stat-box"><strong id="stat-avg">0</strong><span>treinos por semana</span></div>
+      </div>
+    </div>
     <h3 class="sec">Treinos realizados</h3>
     <div id="history-list">Nenhum treino registrado ainda.</div>
   </section>
@@ -264,8 +271,10 @@
       <p class="library-hint">Toque no nome do músculo ou na região do corpo para ver os exercícios.</p>
     </div>
     <div id="library-selection" class="library-selection hidden">
-      <div class="selection-heading"><h3 id="library-selected-title"></h3><button type="button" class="text-button" onclick="GymLibrary.clearMuscle()">Ver todos</button></div>
-      <p id="library-count" class="library-count"></p>
+      <div class="selection-heading">
+        <div><h3 id="library-selected-title"></h3><p id="library-count" class="library-count"></p></div>
+        <button type="button" class="text-button" onclick="GymLibrary.clearMuscle()">Limpar</button>
+      </div>
     </div>
     <div id="library-list"></div>
   </section>
@@ -420,14 +429,21 @@ async function renderActivity() {
   const dates = await workoutDates();
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const start = new Date(today); start.setDate(today.getDate() - today.getDay());
-  const names = ['DOM','SEG','TER','QUA','QUI','SEX','SÁB'];
+  const names = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
   document.getElementById('week-strip').innerHTML = names.map((n, i) => {
     const d = new Date(start); d.setDate(start.getDate() + i);
     const has = dates.some(x => x.toDateString() === d.toDateString());
     return `<div class="day${d.getTime() === today.getTime() ? ' today' : ''}${has ? ' has' : ''}"><small>${n}</small><span>${d.getDate()}</span></div>`;
   }).join('');
+  const weekDone = dates.filter(x => x >= start).length;
+  const weekCount = document.getElementById('week-count');
+  weekCount.textContent = weekDone >= WEEK_GOAL ? `${weekDone} de ${WEEK_GOAL} · meta batida` : `${weekDone} de ${WEEK_GOAL} treinos`;
+  weekCount.classList.toggle('done', weekDone >= WEEK_GOAL);
   const since = new Date(today); since.setDate(today.getDate() - statDays + 1);
-  document.getElementById('stats-text').innerHTML = `Você realizou <b style="color:var(--accent)">${dates.filter(x => x >= since).length} treino(s)</b> nos últimos ${statDays} dias`;
+  const total = dates.filter(x => x >= since).length;
+  document.getElementById('stat-total').textContent = total;
+  document.getElementById('stat-total-label').textContent = `${total === 1 ? 'treino' : 'treinos'} nos últimos ${statDays} dias`;
+  document.getElementById('stat-avg').textContent = (total / (statDays / 7)).toFixed(1).replace('.', ',').replace(',0', '');
   document.querySelectorAll('#stats-tabs button').forEach(b => b.classList.toggle('on', +b.dataset.d === statDays));
   const pct = Math.min(100, Math.round(dates.filter(x => x >= start).length / WEEK_GOAL * 100));
   document.getElementById('plan-pct').textContent = pct + '%';
@@ -609,15 +625,24 @@ async function loadHistory() {
   list.innerHTML = '';
   entries.forEach(item => {
     const exs = item.user_workout_exercises || [];
+    const done = exs.filter(e => e.completed).length;
+    const dt = new Date(item.date);
+    const day = dt.toLocaleDateString('pt-BR', { day: '2-digit' });
+    const month = dt.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '');
     const card = document.createElement('div');
-    card.className = 'card';
+    card.className = 'card hist-card';
     card.innerHTML = `
-      <div style="font-weight:700;">${esc(item.name)} ${item.pending ? '· Pendente' : ''}</div>
-      <div style="font-size:0.85rem; color:#888;">${new Date(item.date).toLocaleDateString('pt-BR')}</div>
-      <div style="margin-top:8px;">
-        ${exs.map(e => `<div class="list-item" style="padding:4px 0;"><strong>${esc(e.exercises?.name || e.exercises?.[0]?.name || 'Ex')}</strong> ${e.completed?'✅':'⬜'}</div>`).join('')}
+      <div class="hist-top">
+        <div class="hist-date"><strong>${day}</strong><span>${month}</span></div>
+        <div class="hist-title">
+          <strong>${esc(item.name)}</strong>${item.pending ? '<em class="hist-pending">Pendente</em>' : ''}
+          <small>${done} de ${exs.length} ${exs.length === 1 ? 'exercício concluído' : 'exercícios concluídos'}</small>
+        </div>
       </div>
-      <button class="btn btn-secondary" style="margin-top:12px;width:100%" onclick="removeHistoryWorkout('${item.id}', ${!!item.pending})">Remover do progresso</button>
+      <ul class="hist-exs">
+        ${exs.map(e => `<li class="${e.completed ? 'done' : ''}">${esc(e.exercises?.name || e.exercises?.[0]?.name || 'Ex')}</li>`).join('')}
+      </ul>
+      <button class="hist-remove" onclick="removeHistoryWorkout('${item.id}', ${!!item.pending})">Remover do progresso</button>
     `;
     list.appendChild(card);
   });

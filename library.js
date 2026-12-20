@@ -122,7 +122,7 @@
     if (!selectedMuscle && hasSearch) document.getElementById('library-selected-title').textContent = 'Resultados da busca';
     const matches = catalog().filter(x => (!selectedMuscle || x.muscle === selectedMuscle) &&
       normalize(x.name + ' ' + x.muscle + ' ' + x.equipment).includes(search));
-    document.getElementById('library-count').textContent = matches.length + ' exercício(s)';
+    document.getElementById('library-count').textContent = matches.length === 1 ? '1 exercício' : matches.length + ' exercícios';
     if (!selectedMuscle && !search) {
       list.innerHTML = '<div class="library-empty"><strong>Explore os exercícios</strong><p>Selecione um músculo no boneco acima para ver os exercícios disponíveis.</p></div>';
       return;
@@ -135,11 +135,9 @@
     for (const item of matches) {
       const card = document.createElement('button'); card.type = 'button'; card.className = 'library-card';
       const image = document.createElement('img'); image.src = item.image_url; image.alt = ''; image.loading = 'lazy';
-      const content = document.createElement('span');
       const name = document.createElement('strong'); name.textContent = item.name;
-      const meta = document.createElement('small'); meta.textContent = item.muscle + ' · ' + item.equipment;
-      const action = document.createElement('small'); action.textContent = 'Ver execução →';
-      content.append(name, meta, action); card.append(image, content);
+      const meta = document.createElement('small'); meta.textContent = selectedMuscle ? item.equipment : item.muscle + ' · ' + item.equipment;
+      card.append(image, name, meta);
       card.onclick = () => open(item.id); list.append(card);
     }
   }
