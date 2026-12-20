@@ -254,22 +254,14 @@
     </div>
     <input id="library-search" type="search" placeholder="Buscar exercício" aria-label="Buscar exercício" oninput="GymLibrary.filter()">
     <div class="body-picker">
-      <div class="body-picker-heading">
-        <h3>Escolha um músculo</h3>
-        <div class="body-views" role="group" aria-label="Vista do corpo">
-          <button type="button" class="on" data-view="front" onclick="GymLibrary.setView('front')">Frente</button>
-          <button type="button" data-view="back" onclick="GymLibrary.setView('back')">Costas</button>
-        </div>
-      </div>
       <div class="body-figure-wrap">
-        <svg id="body-figure" class="body-figure" viewBox="0 0 240 390" role="group" aria-label="Mapa interativo dos músculos">
-          <circle class="body-base" cx="120" cy="35" r="23" />
-          <path class="body-base" d="M98 64 Q82 65 73 83 L55 142 Q51 154 62 158 Q72 161 78 148 L94 105 L91 178 Q91 193 98 207 L88 286 Q85 301 97 303 Q108 304 111 290 L120 225 L129 290 Q132 304 143 303 Q155 301 152 286 L142 207 Q149 193 149 178 L146 105 L162 148 Q168 161 178 158 Q189 154 185 142 L167 83 Q158 65 142 64 Z" />
-          <g id="body-hotspots"></g>
-        </svg>
+        <svg id="body-figure" class="body-figure" viewBox="0 0 360 610" role="group" aria-label="Mapa interativo dos músculos"></svg>
+        <button type="button" class="body-rotate" onclick="GymLibrary.rotate()" aria-label="Girar o corpo">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg>
+          Girar
+        </button>
       </div>
-      <div id="library-muscle-buttons" class="muscle-buttons"></div>
-      <p class="library-hint">Toque em uma região do corpo ou no nome do músculo para ver os exercícios.</p>
+      <p class="library-hint">Toque no nome do músculo ou na região do corpo para ver os exercícios.</p>
     </div>
     <div id="library-selection" class="library-selection hidden">
       <div class="selection-heading"><h3 id="library-selected-title"></h3><button type="button" class="text-button" onclick="GymLibrary.clearMuscle()">Ver todos</button></div>

@@ -44,22 +44,27 @@ label,.status,#sync-status{color:#6b6b74!important}
 .chips{margin-bottom:10px}.chip{border:0;background:var(--panel-2);color:#111;padding:8px 14px;border-radius:999px;margin:0 6px 8px 0;font:inherit;font-size:.85rem;font-weight:600}.chip.on{background:var(--accent);color:#fff}
 
 /* Biblioteca com mapa corporal */
-.body-picker{margin-top:16px;padding:18px 14px;background:#fff;border:1px solid var(--line);border-radius:22px}
-.body-picker-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.body-picker-heading h3{font-size:1.05rem;margin:0}
-.body-views{display:flex;gap:3px;padding:3px;background:#f0f0f3;border-radius:999px}
-.body-views button{border:0;background:transparent;color:#555;padding:7px 12px;border-radius:999px;font:inherit;font-size:.78rem;font-weight:700}
-.body-views button.on{background:var(--accent);color:#fff}
-.body-figure-wrap{display:flex;justify-content:center;align-items:center;margin:8px auto 0;max-width:290px;height:290px;overflow:hidden}
-.body-figure{width:100%;height:100%;max-width:230px;overflow:visible}
-.body-base{fill:#e7e7ec;stroke:#b9b9c2;stroke-width:2.2;stroke-linejoin:round}
-.body-hotspot{fill:rgba(255,122,26,.22);stroke:rgba(255,122,26,.72);stroke-width:1.6;cursor:pointer;transition:fill .15s,stroke .15s}
-.body-hotspot:hover,.body-hotspot:focus,.body-hotspot.selected{fill:rgba(255,122,26,.82);stroke:#d85e00;stroke-width:2.5;outline:none}
-.muscle-buttons{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin-top:4px}
-.muscle-chip{border:1px solid #e4e4e9;background:#f7f7f9;color:#333;padding:8px 12px;border-radius:999px;font:inherit;font-size:.8rem;font-weight:650}
-.muscle-chip.on{background:#fff0e5;border-color:#ffb77e;color:#bd5100}
+.body-picker{margin-top:6px}
+.body-figure-wrap{position:relative;max-width:440px;margin:0 auto}
+.body-figure{display:block;width:100%;height:auto;overflow:visible;transition:transform .18s ease-in;transform-origin:50% 50%;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.body-figure.turning{transform:scaleX(.02)}
+.body-base{fill:#e5e5ea}
+.body-muscle{fill:#d8d8de;cursor:pointer;transition:fill .15s;outline:none}
+.body-muscle.selected{fill:var(--accent);fill-opacity:.92}
+.body-label{cursor:pointer;outline:none}
+.body-label .hit{fill:transparent}
+.body-label text{font:500 15px/1 inherit;font-family:inherit;fill:#111}
+.body-label .lead{fill:none;stroke:#111;stroke-width:1.6}
+.body-label .dot{fill:#111}
+.body-label.selected text{fill:#c45a0b;font-weight:700}
+.body-label.selected .lead{stroke:var(--accent)}
+.body-label.selected .dot{fill:var(--accent)}
+.body-rotate{position:absolute;right:4px;bottom:18px;display:flex;align-items:center;gap:8px;border:0;background:var(--accent);color:#fff;padding:13px 22px;border-radius:999px;font:inherit;font-size:1rem;font-weight:700;box-shadow:0 6px 16px rgba(255,122,26,.35)}
+.body-rotate svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.body-rotate:active{transform:scale(.96)}
+@media(prefers-reduced-motion:reduce){.body-figure{transition:none}}
 .library-hint{margin:12px 0 0;text-align:center;color:var(--muted);font-size:.78rem}
-.library-selection{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:18px 2px 6px}
+.library-selection{scroll-margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:18px 2px 6px}
 .selection-heading{display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px}
 .selection-heading h3{font-size:1.2rem;margin:0}
 .text-button{border:0;background:transparent;color:#c45a0b;font:inherit;font-size:.82rem;font-weight:700;padding:8px}
@@ -78,4 +83,3 @@ label,.status,#sync-status{color:#6b6b74!important}
 .bmi-number{font-size:2rem;font-weight:800;color:var(--accent);margin:5px 0}
 .bmi-explanation{font-size:.83rem;color:#555;line-height:1.5;margin-top:8px}
 .bmi-caution{font-size:.8rem;color:#777;line-height:1.45;margin-top:8px}
-@media(max-width:380px){.body-picker{padding:15px 10px}.body-picker-heading h3{font-size:.95rem}.body-views button{padding:7px 9px}.muscle-chip{padding:7px 10px}}
