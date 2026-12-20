@@ -192,7 +192,25 @@
     <h2 style="margin-bottom:16px;">Perfil</h2>
     <div class="card">
       <p id="profile-email"></p>
-      <p id="profile-username"></p>
+      <p id="profile-username" style="color:#888;font-size:.8rem;margin-top:4px"></p>
+      <h3 style="margin-top:18px">Meus dados</h3>
+      <label for="profile-name">Nome</label>
+      <input id="profile-name" type="text" maxlength="60" placeholder="Como quer ser chamado?">
+      <label for="profile-weight">Peso (kg)</label>
+      <input id="profile-weight" type="number" min="1" max="500" step="0.1" placeholder="Ex.: 75">
+      <label for="profile-height">Altura (cm)</label>
+      <input id="profile-height" type="number" min="50" max="250" step="1" placeholder="Ex.: 175">
+      <h3 style="margin-top:18px">Medidas corporais (opcional)</h3>
+      <label for="profile-waist">Circunferência da cintura (cm)</label>
+      <input id="profile-waist" type="number" min="20" max="250" step="0.1" placeholder="Ex.: 80">
+      <label for="profile-neck">Circunferência do pescoço (cm)</label>
+      <input id="profile-neck" type="number" min="15" max="100" step="0.1" placeholder="Ex.: 36">
+      <p style="font-size:.78rem;color:#888;margin:10px 0">As medidas ficam salvas no seu perfil para consulta. O app não estima percentual de gordura automaticamente, pois fórmulas comuns não são adequadas para avaliar adolescentes.</p>
+      <button class="btn" style="margin-top:14px" onclick="saveProfile()">Salvar dados</button>
+      <div id="profile-bmi" class="card" style="margin-top:14px;background:#111">
+        <strong>IMC</strong><p style="color:#aaa;font-size:.85rem;margin-top:6px">Preencha peso e altura para calcular.</p>
+      </div>
+      <p style="font-size:.78rem;color:#888;margin:10px 0 16px">O IMC é apenas um indicador. Em adolescentes, a interpretação depende da idade e do sexo e deve ser feita por um profissional; o número isolado não determina se o corpo está saudável.</p>
       <button class="btn btn-secondary" onclick="auth.signout()">Sair</button>
     </div>
   </section>
@@ -582,14 +600,88 @@ async function loadHistory() {
       <div style="margin-top:8px;">
         ${exs.map(e => `<div class="list-item" style="padding:4px 0;"><strong>${esc(e.exercises?.name || e.exercises?.[0]?.name || 'Ex')}</strong> ${e.completed?'✅':'⬜'}</div>`).join('')}
       </div>
+      <button class="btn btn-secondary" style="margin-top:12px;width:100%" onclick="removeHistoryWorkout('${item.id}', ${!!item.pending})">Remover do progresso</button>
     `;
     list.appendChild(card);
   });
 }
 
 function loadProfile() {
+  const meta = currentUser?.user_metadata || {};
   document.getElementById('profile-email').textContent = currentUser ? currentUser.email : '';
   document.getElementById('profile-username').textContent = currentUser ? 'ID: ' + currentUser.id.slice(0,8) : '';
+  document.getElementById('profile-name').value = meta.name || '';
+  document.getElementById('profile-weight').value = meta.weight ?? '';
+  document.getElementById('profile-height').value = meta.height ?? '';
+  document.getElementById('profile-waist').value = meta.waist ?? '';
+  document.getElementById('profile-neck').value = meta.neck ?? '';
+  updateProfileBMI();
+}
+
+function updateProfileBMI() {
+  const weight = Number(document.getElementById('profile-weight').value);
+  const height = Number(document.getElementById('profile-height').value) / 100;
+  const box = document.getElementById('profile-bmi');
+  if (!(weight > 0 && height > 0)) {
+    box.innerHTML = '<strong>IMC</strong><p style="color:#aaa;font-size:.85rem;margin-top:6px">Preencha peso e altura para calcular.</p>';
+    return;
+  }
+  const bmi = weight / (height * height);
+  box.innerHTML = `<strong>IMC calculado</strong><div style="font-size:1.8rem;font-weight:700;color:var(--accent);margin-top:4px">${bmi.toFixed(1).replace('.', ',')}</div><p style="color:#aaa;font-size:.8rem">Valor informativo, sem classificação automática.</p>`;
+}
+
+async function saveProfile() {
+  if (!currentUser) return alert('Entre na sua conta para salvar seus dados.');
+  const name = document.getElementById('profile-name').value.trim();
+  const weightRaw = document.getElementById('profile-weight').value;
+  const heightRaw = document.getElementById('profile-height').value;
+  const waistRaw = document.getElementById('profile-waist').value;
+  const neckRaw = document.getElementById('profile-neck').value;
+  const weight = weightRaw === '' ? null : Number(weightRaw);
+  const height = heightRaw === '' ? null : Number(heightRaw);
+  const waist = waistRaw === '' ? null : Number(waistRaw);
+  const neck = neckRaw === '' ? null : Number(neckRaw);
+  if (weight !== null && (!Number.isFinite(weight) || weight < 1 || weight > 500)) return alert('Confira o peso informado.');
+  if (height !== null && (!Number.isFinite(height) || height < 50 || height > 250)) return alert('Confira a altura informada em centímetros.');
+  if (waist !== null && (!Number.isFinite(waist) || waist < 20 || waist > 250)) return alert('Confira a medida da cintura em centímetros.');
+  if (neck !== null && (!Number.isFinite(neck) || neck < 15 || neck > 100)) return alert('Confira a medida do pescoço em centímetros.');
+  const button = document.querySelector('#page-profile button[onclick="saveProfile()"]');
+  button.disabled = true;
+  try {
+    const { data, error } = await supabaseClient.auth.updateUser({ data: { name, weight, height, waist, neck } });
+    if (error) throw error;
+    currentUser = data.user;
+    loadProfile();
+    alert('Dados do perfil salvos.');
+  } catch (error) {
+    alert('Não foi possível salvar os dados: ' + error.message);
+  } finally { button.disabled = false; }
+}
+
+document.addEventListener('input', event => {
+  if (event.target?.id === 'profile-weight' || event.target?.id === 'profile-height') updateProfileBMI();
+});
+
+async function removeHistoryWorkout(id, isPending) {
+  if (!currentUser) return;
+  if (!confirm('Remover este treino do histórico e do progresso? Essa ação não pode ser desfeita.')) return;
+  try {
+    if (isPending) {
+      await GymOffline.removePending(id);
+    } else {
+      // Apaga primeiro os detalhes para funcionar mesmo sem regra de exclusão em cascata.
+      const { error: childError } = await supabaseClient.from('user_workout_exercises').delete().eq('user_workout_id', id);
+      if (childError) throw childError;
+      const { error } = await supabaseClient.from('user_workouts').delete().eq('id', id).eq('user_id', currentUser.id);
+      if (error) throw error;
+    }
+    await GymOffline.removeCache(cacheKey('history'));
+    await GymOffline.removeCache(cacheKey('history-dates'));
+    await loadHistory();
+    alert('Treino removido do histórico e do progresso.');
+  } catch (error) {
+    alert('Não foi possível remover o treino. Verifique sua conexão e as permissões da conta. ' + error.message);
+  }
 }
 
 // ==================== NOVO TREINO ====================
